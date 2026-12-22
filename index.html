@@ -145,6 +145,7 @@ dialog ol{padding-left:20px}
             <button id="syncMark" title="Грай запис і натисни рівно на першому ударі пісні">Тут 1-й такт</button>
             <button id="syncMinus">−20 мс</button>
             <button id="syncPlus">+20 мс</button>
+            <span class="small">Темп запису</span><button id="bpmMinus" title="Таби підуть повільніше">−</button><input type="text" inputmode="decimal" id="bpmIn" style="width:80px" aria-label="Темп запису, BPM"><button id="bpmPlus" title="Таби підуть швидше">+</button>
             <button id="syncReset" title="Почати синхронізацію заново з самого початку запису">Скинути</button>
             <span class="small" id="syncInfo"></span>
           </div>
@@ -213,7 +214,7 @@ api.scoreLoaded.on(score=>{
   $('empty').style.display='none';
   $('songName').textContent=(score.artist?score.artist+' — ':'')+(score.title||curName);
   $('songInfo').textContent='Темп '+score.tempo+' BPM · тактів '+score.masterBars.length+' · доріжок '+score.tracks.length;
-  $('minusGtr').disabled=false;
+  $('minusGtr').disabled=false;syncText();
   const g=score.tracks.findIndex(isGuitar);
   if(g>0&&!score._shown){score._shown=1;viewTrack=g;api.renderTracks([score.tracks[g]])}
   drawMixer();
@@ -255,10 +256,11 @@ function loadScore(b){
 async function openSong(b,name){
   bytes=b;curName=name;viewTrack=0;minus=false;$('minusGtr').classList.remove('on');
   const link=await get('links',name);
+  recBpm=link?.recBpm||0;
   if(link?.videoId&&link.videoId!==ytId){offset=link.offset||0;loadVideo(link.videoId,link.title,true)}
   else if(link&&link.videoId===ytId){offset=link.offset||0}
   const a=await get('audio',name);
-  if(a){setMp3(a.data);if(!link)offset=a.offset||0}else clearMp3();
+  if(a){setMp3(a.data);if(!link){offset=a.offset||0;recBpm=a.recBpm||0}}else clearMp3();
   if(source==='yt'&&!ytId||source==='mp3'&&!mp3Url)setSource('synth',true);
   syncText();loadScore(b);refreshLib(name);
 }
@@ -301,7 +303,9 @@ const wrap=$('wrap');
 wrap.addEventListener('drop',e=>openFile(e.dataTransfer.files[0]));
 
 /* ================= sources: synth / YouTube / mp3 ================= */
-let source='synth',offset=0,raf=0;
+let source='synth',offset=0,raf=0,recBpm=0;
+const scoreBpm=()=>api.score?.tempo||120;
+const K=()=>recBpm>0?recBpm/scoreBpm():1;
 // --- YouTube
 let yt=null,ytReady=false,ytId='',ytTitle='',ytPending=null;
 window.onYouTubeIframeAPIReady=()=>{ytReady=true;if(ytPending){const p=ytPending;ytPending=null;loadVideo(...p)}};
@@ -317,7 +321,7 @@ async function afterVideo(fromSong){
   if(!fromSong){
     // a song already linked to this video? open its tabs
     const links=(await all('links'))||[];const l=links.find(x=>x.videoId===ytId);
-    if(l&&l.name!==curName){const s=await get('songs',l.name);if(s){offset=l.offset||0;bytes=s.data;curName=s.name;loadScore(s.data);refreshLib(s.name)}}
+    if(l&&l.name!==curName){const s=await get('songs',l.name);if(s){offset=l.offset||0;recBpm=l.recBpm||0;bytes=s.data;curName=s.name;loadScore(s.data);refreshLib(s.name)}}
     else if(curName)saveLink();
   }
   const prev=source;source='yt';await waitDur();source=prev;
@@ -343,13 +347,13 @@ const M={
   paused(){return source==='yt'?!(yt?.getPlayerState?.()===1):sa.paused}
 };
 const handler={
-  get backingTrackDuration(){return Math.max(1,(M.d()-offset)*1000)},
+  get backingTrackDuration(){return Math.max(1,(M.d()-offset)*1000*K())},
   get playbackRate(){return M.rate},set playbackRate(v){M.rate=v},
   get masterVolume(){return 1},set masterVolume(v){},
-  seekTo(ms){M.seek(Math.max(0,ms/1000+offset))},
+  seekTo(ms){M.seek(Math.max(0,ms/1000/K()+offset))},
   play(){M.play()},pause(){M.pause()}
 };
-const push=()=>{try{api.player?.output?.updatePosition?.(Math.max(0,(M.t()-offset)*1000))}catch{}};
+const push=()=>{try{api.player?.output?.updatePosition?.(Math.max(0,(M.t()-offset)*1000*K()))}catch{}};
 const loop=()=>{push();if(!M.paused())raf=requestAnimationFrame(loop)};
 function rateNote(){if(source!=='yt'){$('rateNote').textContent='';return}const want=+$('speed').value/100,got=M.rate;$('rateNote').textContent=Math.abs(want-got)>.01?'YouTube грає на '+Math.round(got*100)+'%':''}
 function setSource(s,quiet){
@@ -366,13 +370,17 @@ $('srcSynth').onclick=()=>setSource('synth');
 $('srcYt').onclick=()=>setSource('yt');
 $('srcMp3').onclick=()=>mp3Url?setSource('mp3'):$('mp3File').click();
 // --- sync to the first bar
-const syncText=()=>$('syncInfo').textContent=source==='synth'?'':'1-й такт на '+offset.toFixed(2)+' с';
-function saveLink(){if(!curName)return;if(source==='yt'||ytId)put('links',{name:curName,videoId:ytId,title:ytTitle,offset});}
-async function saveOffset(){syncText();push();if(!curName)return;if(source==='yt')saveLink();else{const a=await get('audio',curName);if(a){a.offset=offset;put('audio',a)}}}
+const syncText=()=>{$('syncInfo').textContent=source==='synth'?'':'1-й такт на '+offset.toFixed(2)+' с';$('bpmIn').value=(recBpm||scoreBpm()).toFixed(1)};
+function saveLink(){if(!curName)return;if(source==='yt'||ytId)put('links',{name:curName,videoId:ytId,title:ytTitle,offset,recBpm});}
+async function saveOffset(){syncText();push();if(!curName)return;if(source==='yt')saveLink();else{const a=await get('audio',curName);if(a){a.offset=offset;a.recBpm=recBpm;put('audio',a)}}}
 $('syncMark').onclick=()=>{offset=M.t();saveOffset()};
 $('syncMinus').onclick=()=>{offset=Math.max(0,offset-.02);saveOffset()};
 $('syncPlus').onclick=()=>{offset+=.02;saveOffset()};
-$('syncReset').onclick=()=>{try{api.stop()}catch{};offset=0;saveOffset();M.seek(0)};
+$('syncReset').onclick=()=>{try{api.stop()}catch{};offset=0;recBpm=0;saveOffset();M.seek(0)};
+const setBpm=v=>{if(!(v>20&&v<400))return;const t=M.t();recBpm=Math.round(v*10)/10;saveOffset();push()};
+$('bpmMinus').onclick=()=>setBpm((recBpm||scoreBpm())-0.5);
+$('bpmPlus').onclick=()=>setBpm((recBpm||scoreBpm())+0.5);
+$('bpmIn').onchange=e=>setBpm(parseFloat(String(e.target.value).replace(',','.')));
 
 /* ================= search ================= */
 const vidFromUrl=s=>{const m=s.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(s.trim())?s.trim():null)};
