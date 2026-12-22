@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Гітарний тренажер</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#121418);--panel:light-dark(#ffffff,#1c1f25);--ink:light-dark(#15171b,#e9ebee);--mute:light-dark(#5b616b,#9aa1ab);--line:light-dark(#d9dde2,#2d3139);--acc:#e8453c;--acc2:light-dark(#1f6feb,#5b9bff);--paper:#ffffff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--panel);border-radius:10px;cursor:pointer}
+button:hover{border-color:var(--mute)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+select,input[type=text],input[type=search],input[type=password]{min-height:44px;padding:0 12px;border:1px solid var(--line);background:var(--panel);border-radius:10px;font-size:16px}
+.small{font-size:13px;color:var(--mute)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--acc);color:#fff}
+.top{max-width:1400px;margin:auto;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.top h1{font-size:clamp(22px,3vw,30px);font-weight:800;margin-right:auto}
+.top button{background:transparent;border-color:rgba(255,255,255,.55);color:#fff}
+.searchrow{display:flex;gap:8px;flex:1 1 420px;max-width:640px}
+.searchrow input{flex:1;background:#fff;color:#15171b;border-color:#fff}
+.searchrow button{background:#fff;color:var(--acc);border-color:#fff;font-weight:600}
+
+main{max-width:1400px;margin:auto;padding:16px}
+.bar{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar+.bar,.bar+.wrap,.results+.bar{margin-top:10px}
+.song{font-family:Archivo,Inter,sans-serif;font-weight:700;font-size:clamp(20px,2.6vw,28px)}
+.grow{flex:1 1 220px}
+
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:10px}
+.res{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;text-align:left;padding:0;min-height:0;display:block}
+.res img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000}
+.res div{padding:8px 10px;font-weight:600;font-size:14px;line-height:1.3}
+.res small{display:block;font-weight:400;color:var(--mute);margin-top:2px}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:10px;align-items:start}
+@media(max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}}
+.side{display:grid;gap:10px;position:sticky;top:10px}
+@media(max-width:1000px){.side{position:static}}
+.yt{background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9}
+.yt iframe,.yt>div{width:100%;height:100%;border:0;display:block}
+.yt .ph{display:grid;place-items:center;color:#bbb;text-align:center;padding:16px;font-size:14px}
+
+.play{width:56px;height:56px;border-radius:50%;background:var(--acc);border-color:var(--acc);color:#fff;font-size:22px;padding:0}
+.speed{display:flex;align-items:center;gap:8px;flex:1 1 240px}
+.speed input{flex:1;accent-color:var(--acc);min-height:44px}
+.speed b{font-variant-numeric:tabular-nums;min-width:4ch;text-align:right;font-size:20px}
+.presets{display:flex;gap:4px;flex-wrap:wrap}
+.presets button{padding:0 10px}
+.time{font-variant-numeric:tabular-nums;color:var(--mute)}
+.prog{flex:1 1 100%;height:10px;background:var(--line);border-radius:5px;cursor:pointer;position:relative;overflow:hidden}
+.prog i{position:absolute;inset:0 auto 0 0;width:0;background:var(--acc)}
+.src{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 100%;padding-top:8px;border-top:1px solid var(--line)}
+.sync{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mixer{display:grid;gap:8px}
+.trk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.trk.view{border-color:var(--acc2);box-shadow:inset 3px 0 0 var(--acc2)}
+.trk .nm{font-weight:600;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trk .nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.trk button{min-height:40px;padding:0 10px;font-weight:600}
+.trk input{grid-column:1/-1;accent-color:var(--acc2)}
+label.chk{display:flex;align-items:center;gap:6px;min-height:44px}
+label.chk input{width:20px;height:20px;accent-color:var(--acc)}
+
+.wrap{position:relative;background:var(--paper);border-radius:14px;border:1px solid var(--line);height:calc(100vh - 40px);min-height:420px;overflow:auto;color:#111}
+.at{padding:8px}
+.empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#444}
+.empty h2{font-size:clamp(26px,4vw,44px);color:#15171b;margin-bottom:10px}
+.drop{border:2px dashed #c7cbd1;border-radius:16px;padding:28px;max-width:560px}
+.wrap.over .drop{border-color:var(--acc);background:#fff3f2}
+.load{position:sticky;top:10px;float:right;margin:10px;background:#15171bdd;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;display:none;z-index:5}
+.at-cursor-bar{background:rgba(232,69,60,.12)}
+.at-selection div{background:rgba(31,111,235,.18)}
+.at-cursor-beat{background:var(--acc);width:3px}
+.at-highlight *{fill:var(--acc);stroke:var(--acc)}
+
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);max-width:520px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:#0008}
+dialog h2{font-size:24px;margin-bottom:10px}
+dialog input{width:100%;margin:8px 0}
+dialog ol{padding-left:20px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <h1>Гітарний тренажер</h1>
+  <form class="searchrow" id="searchForm">
+    <input type="search" id="q" placeholder="Назва пісні або посилання на YouTube" aria-label="Пошук пісні">
+    <button type="submit">Знайти</button>
+  </form>
+  <button id="keyBtn" title="Ключ YouTube API">Ключ</button>
+</div></header>
+
+<main>
+  <div class="results" id="results"></div>
+
+  <div class="stage">
+    <section>
+      <div class="bar">
+        <div class="grow"><div class="song" id="songName">Відкрий файл з табами</div><div class="small" id="songInfo">Guitar Pro: .gp3 .gp4 .gp5 .gpx .gp</div></div>
+        <button id="openBtn">Відкрити таби</button>
+        <input type="file" id="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml" hidden>
+        <select id="lib" aria-label="Бібліотека"><option value="">Бібліотека…</option></select>
+        <button id="delBtn" title="Прибрати пісню з бібліотеки">Прибрати</button>
+      </div>
+      <div class="wrap" id="wrap">
+        <div class="load" id="loadMsg"></div>
+        <div class="at" id="at"></div>
+        <div class="empty" id="empty"><div class="drop"><h2>Кинь сюди файл Guitar Pro</h2><p>Знайди пісню вгорі, відкрий до неї таби, і курсор піде за відео. Сайт запам'ятає пару «відео + таби», і наступного разу вистачить вибрати пісню з бібліотеки.</p><p class="small">Де брати таби: <a href="https://www.ultimate-guitar.com/search.php?type=500" target="_blank" rel="noopener">Ultimate Guitar (Guitar Pro)</a> · <a href="https://gprotab.net/" target="_blank" rel="noopener">gprotab.net</a></p></div></div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="yt" id="ytWrap"><div class="ph" id="ytPh">Тут буде відео з YouTube</div><div id="yt" hidden></div></div>
+      <div class="bar">
+        <button class="play" id="playBtn" aria-label="Грати" disabled>▶</button>
+        <button id="stopBtn" aria-label="Стоп">■</button>
+        <span class="time" id="time">0:00 / 0:00</span>
+        <div class="prog" id="prog"><i id="progFill"></i></div>
+        <div class="speed"><span class="small">Темп</span><input type="range" id="speed" min="25" max="150" step="5" value="100" aria-label="Темп у відсотках"><b id="speedVal">100%</b></div>
+        <div class="presets" id="presets"></div>
+        <button id="loopBtn" title="Виділи такти мишкою на табі, потім увімкни повтор">Повтор</button>
+        <button id="clearSel">Зняти виділення</button>
+        <div class="src">
+          <span class="small">Звук:</span>
+          <button id="srcSynth" class="on">Синтезатор</button>
+          <button id="srcYt" disabled>YouTube</button>
+          <button id="srcMp3">mp3</button>
+          <input type="file" id="mp3File" accept="audio/*" hidden>
+          <div class="sync" id="syncCtl" hidden>
+            <button id="syncMark" title="Грай запис і натисни рівно на першому ударі пісні">Тут 1-й такт</button>
+            <button id="syncMinus">−20 мс</button>
+            <button id="syncPlus">+20 мс</button>
+            <span class="small" id="syncInfo"></span>
+          </div>
+          <span class="small" id="rateNote"></span>
+        </div>
+      </div>
+      <div class="bar">
+        <button id="minusGtr" disabled>Мінус гітара</button>
+        <label class="chk"><input type="checkbox" id="metro">Метроном</label>
+        <label class="chk"><input type="checkbox" id="countin">Відлік</label>
+        <select id="view" aria-label="Що показувати"><option value="tab">Тільки таби</option><option value="both">Ноти + таби</option></select>
+        <select id="enc" aria-label="Кодування назв у старих файлах"><option value="windows-1251">Кирилиця (1251)</option><option value="utf-8">UTF-8</option></select>
+        <div class="mixer" id="mixer" style="flex:1 1 100%"></div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<dialog id="keyDlg">
+  <h2>Ключ YouTube API</h2>
+  <p>Ключ потрібен лише для пошуку за назвою. Посилання на відео працює й без нього. Ключ зберігається тільки в цьому браузері.</p>
+  <ol class="small">
+    <li>Відкрий <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> і натисни «Увімкнути» (Enable).</li>
+    <li>Credentials → Create credentials → API key.</li>
+    <li>В Edit API key обмеж ключ: Websites → адреса цього сайту, API → YouTube Data API v3.</li>
+  </ol>
+  <input type="password" id="keyIn" placeholder="AIza…" autocomplete="off" aria-label="Ключ YouTube API">
+  <div class="row"><button id="keyDel">Стерти</button><button id="keyClose">Закрити</button><button id="keySave" class="on">Зберегти</button></div>
+</dialog>
+
+<script src="alphaTab.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+
+/* ================= storage (this browser only) ================= */
+let db=null;
+const idb=()=>new Promise(r=>{try{const q=indexedDB.open('gtr-trainer',3);q.onupgradeneeded=()=>{const d=q.result;for(const s of['songs','audio','links'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'name'})};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
+const txs=(store,mode,fn)=>new Promise(r=>{if(!db)return r(null);try{const t=db.transaction(store,mode),s=t.objectStore(store),q=fn(s);t.oncomplete=()=>r(q&&q.result);t.onerror=()=>r(null)}catch{r(null)}});
+const get=(st,k)=>txs(st,'readonly',s=>s.get(k));
+const put=(st,v)=>txs(st,'readwrite',s=>s.put(v));
+const del=(st,k)=>txs(st,'readwrite',s=>s.delete(k));
+const all=st=>txs(st,'readonly',s=>s.getAll());
+
+/* ================= alphaTab ================= */
+const base=new URL('.',location.href).href;
+const api=new alphaTab.AlphaTabApi($('at'),{
+  core:{fontDirectory:base+'font/',scriptFile:base+'alphaTab.min.js'},
+  importer:{encoding:'windows-1251'},
+  display:{staveProfile:'Tab',layoutMode:'Page'},
+  player:{playerMode:'EnabledSynthesizer',soundFont:base+'soundfont/sonivox.sf2',scrollElement:$('wrap'),enableCursor:true,enableAnimatedBeatCursor:true,enableElementHighlighting:true,enableUserInteraction:true,enablePlaybackRangeSelection:true,scrollOffsetY:-40}
+});
+let bytes=null,curName='',viewTrack=0,minus=false,endT=0;
+const msg=t=>{const m=$('loadMsg');m.textContent=t;m.style.display=t?'block':'none'};
+api.soundFontLoad.on(e=>msg('Звук '+Math.round(e.loaded/e.total*100)+'%'));
+api.renderStarted.on(()=>msg('Малюю таби…'));
+api.renderFinished.on(()=>msg(''));
+api.error.on(e=>{msg('');$('songInfo').textContent='Не вдалося відкрити: '+(e&&e.message||e)});
+const isGuitar=t=>!t.isPercussion&&t.playbackInfo.program>=24&&t.playbackInfo.program<=31;
+const kind=t=>t.isPercussion?'Барабани':t.playbackInfo.program>=32&&t.playbackInfo.program<=39?'Бас':isGuitar(t)?'Гітара':'Інструмент';
+
+api.scoreLoaded.on(score=>{
+  $('empty').style.display='none';
+  $('songName').textContent=(score.artist?score.artist+' — ':'')+(score.title||curName);
+  $('songInfo').textContent='Темп '+score.tempo+' BPM · тактів '+score.masterBars.length+' · доріжок '+score.tracks.length;
+  $('minusGtr').disabled=false;
+  const g=score.tracks.findIndex(isGuitar);
+  if(g>0&&!score._shown){score._shown=1;viewTrack=g;api.renderTracks([score.tracks[g]])}
+  drawMixer();
+});
+api.playerReady.on(()=>{msg('');$('playBtn').disabled=false;if(source!=='synth'){try{api.player.output.handler=handler}catch{}api.playbackSpeed=+$('speed').value/100;push()}});
+api.playerStateChanged.on(e=>{$('playBtn').textContent=e.state===1?'❚❚':'▶';$('playBtn').setAttribute('aria-label',e.state===1?'Пауза':'Грати')});
+api.playerPositionChanged.on(e=>{endT=e.endTime;$('time').textContent=fmt(e.currentTime)+' / '+fmt(e.endTime);$('progFill').style.width=(e.endTime?e.currentTime/e.endTime*100:0)+'%'});
+
+function drawMixer(){
+  const s=api.score;if(!s)return;
+  $('mixer').innerHTML=s.tracks.map((t,i)=>`<div class="trk${i===viewTrack?' view':''}" data-i="${i}">
+    <div class="nm" data-act="view" title="Показати таби цієї доріжки">${esc(t.name||'Доріжка '+(i+1))}<small>${kind(t)}${i===viewTrack?' · на екрані':''}</small></div>
+    <button data-act="mute" class="${t.playbackInfo.isMute?'on':''}" title="Вимкнути звук">M</button>
+    <button data-act="solo" class="${t.playbackInfo.isSolo?'on':''}" title="Тільки ця доріжка">S</button>
+    <input type="range" min="0" max="1.5" step="0.05" value="${t._vol??1}" data-act="vol" aria-label="Гучність ${esc(t.name)}">
+  </div>`).join('');
+}
+$('mixer').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.dataset.act==='vol')return;
+  const i=+b.closest('.trk').dataset.i,t=api.score.tracks[i];
+  if(b.dataset.act==='view'){viewTrack=i;api.renderTracks([t])}
+  if(b.dataset.act==='mute'){t.playbackInfo.isMute=!t.playbackInfo.isMute;api.changeTrackMute([t],t.playbackInfo.isMute)}
+  if(b.dataset.act==='solo'){t.playbackInfo.isSolo=!t.playbackInfo.isSolo;api.changeTrackSolo([t],t.playbackInfo.isSolo)}
+  syncMinus();drawMixer();
+});
+$('mixer').addEventListener('input',e=>{if(e.target.dataset.act!=='vol')return;const t=api.score.tracks[+e.target.closest('.trk').dataset.i];t._vol=+e.target.value;api.changeTrackVolume([t],t._vol)});
+const syncMinus=()=>{const g=api.score.tracks.filter(isGuitar);minus=g.length>0&&g.every(t=>t.playbackInfo.isMute);$('minusGtr').classList.toggle('on',minus)};
+$('minusGtr').onclick=()=>{
+  const s=api.score;if(!s)return;let g=s.tracks.filter(isGuitar);if(!g.length)g=[s.tracks[viewTrack]];
+  minus=!minus;g.forEach(t=>t.playbackInfo.isMute=minus);api.changeTrackMute(g,minus);$('minusGtr').classList.toggle('on',minus);drawMixer();
+};
+
+function loadScore(b){
+  const u=new Uint8Array(b),sig=String.fromCharCode(...u.slice(0,4));
+  const enc=(sig.startsWith('PK')||sig.startsWith('BCF'))?'utf-8':$('enc').value;
+  api.settings.importer.encoding=enc;api.updateSettings();
+  try{if(api.load(u,[0])===false)$('songInfo').textContent='Цей файл не схожий на Guitar Pro.'}catch(err){$('songInfo').textContent='Не вдалося відкрити: '+err.message}
+}
+async function openSong(b,name){
+  bytes=b;curName=name;viewTrack=0;minus=false;$('minusGtr').classList.remove('on');
+  const link=await get('links',name);
+  if(link?.videoId&&link.videoId!==ytId){offset=link.offset||0;loadVideo(link.videoId,link.title,true)}
+  else if(link&&link.videoId===ytId){offset=link.offset||0}
+  const a=await get('audio',name);
+  if(a){setMp3(a.data);if(!link)offset=a.offset||0}else clearMp3();
+  if(source==='yt'&&!ytId||source==='mp3'&&!mp3Url)setSource('synth',true);
+  syncText();loadScore(b);refreshLib(name);
+}
+
+/* ================= library ================= */
+async function refreshLib(sel){
+  const list=((await all('songs'))||[]).sort((a,b)=>a.name.localeCompare(b.name));
+  $('lib').innerHTML='<option value="">Бібліотека ('+list.length+')…</option>'+list.map(s=>`<option ${s.name===sel?'selected':''}>${esc(s.name)}</option>`).join('');
+}
+$('lib').onchange=async e=>{const n=e.target.value;if(!n)return;const s=await get('songs',n);if(s)openSong(s.data,s.name)};
+$('delBtn').onclick=async()=>{const n=$('lib').value;if(!n)return;await del('songs',n);await del('links',n);await del('audio',n);refreshLib()};
+async function openFile(f){if(!f)return;const b=await f.arrayBuffer();const name=f.name.replace(/\.[^.]+$/,'');await put('songs',{name,data:b,added:Date.now()});await openSong(b,name);if(ytId)saveLink()}
+$('openBtn').onclick=()=>$('file').click();
+$('file').onchange=e=>{openFile(e.target.files[0]);e.target.value=''};
+const wrap=$('wrap');
+['dragenter','dragover'].forEach(t=>wrap.addEventListener(t,e=>{e.preventDefault();wrap.classList.add('over')}));
+['dragleave','drop'].forEach(t=>wrap.addEventListener(t,e=>{e.preventDefault();wrap.classList.remove('over')}));
+wrap.addEventListener('drop',e=>openFile(e.dataTransfer.files[0]));
+
+/* ================= sources: synth / YouTube / mp3 ================= */
+let source='synth',offset=0,raf=0;
+// --- YouTube
+let yt=null,ytReady=false,ytId='',ytTitle='',ytPending=null;
+window.onYouTubeIframeAPIReady=()=>{ytReady=true;if(ytPending){const p=ytPending;ytPending=null;loadVideo(...p)}};
+(()=>{const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)})();
+function loadVideo(id,title,fromSong){
+  if(!ytReady){ytPending=[id,title,fromSong];return}
+  ytId=id;ytTitle=title||'';$('ytPh').hidden=true;$('yt').hidden=false;$('srcYt').disabled=false;
+  if(!yt){yt=new YT.Player('yt',{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1},events:{onReady:()=>afterVideo(fromSong),onStateChange:onYtState}})}
+  else{yt.cueVideoById(id);afterVideo(fromSong)}
+}
+const waitDur=async()=>{for(let i=0;i<50&&!(M.d()>0);i++)await new Promise(r=>setTimeout(r,100))};
+async function afterVideo(fromSong){
+  if(!fromSong){
+    // a song already linked to this video? open its tabs
+    const links=(await all('links'))||[];const l=links.find(x=>x.videoId===ytId);
+    if(l&&l.name!==curName){const s=await get('songs',l.name);if(s){offset=l.offset||0;bytes=s.data;curName=s.name;loadScore(s.data);refreshLib(s.name)}}
+    else if(curName)saveLink();
+  }
+  const prev=source;source='yt';await waitDur();source=prev;
+  setSource('yt');
+}
+function onYtState(e){if(source!=='yt')return;if(e.data===1){cancelAnimationFrame(raf);loop()}push()}
+// --- mp3
+const sa=new Audio();sa.preservesPitch=true;sa.mozPreservesPitch=true;sa.webkitPreservesPitch=true;let mp3Url=null;
+function setMp3(buf){if(mp3Url)URL.revokeObjectURL(mp3Url);mp3Url=URL.createObjectURL(new Blob([buf]));sa.src=mp3Url}
+function clearMp3(){if(mp3Url)URL.revokeObjectURL(mp3Url);mp3Url=null;sa.removeAttribute('src')}
+sa.addEventListener('play',()=>{if(source==='mp3'){cancelAnimationFrame(raf);loop()}});
+['pause','seeked','timeupdate'].forEach(e=>sa.addEventListener(e,()=>source==='mp3'&&push()));
+$('mp3File').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const buf=await f.arrayBuffer();setMp3(buf);if(curName)put('audio',{name:curName,data:buf,offset});const prev=source;source='mp3';await waitDur();source=prev;setSource('mp3')};
+// --- common media facade
+const M={
+  t(){return source==='yt'?(yt?.getCurrentTime?.()||0):sa.currentTime},
+  d(){return source==='yt'?(yt?.getDuration?.()||0):(sa.duration||0)},
+  play(){source==='yt'?yt?.playVideo():sa.play().catch(()=>{})},
+  pause(){source==='yt'?yt?.pauseVideo():sa.pause()},
+  seek(s){source==='yt'?yt?.seekTo(s,true):(sa.currentTime=s)},
+  get rate(){return source==='yt'?(yt?.getPlaybackRate?.()||1):sa.playbackRate},
+  set rate(v){if(source==='yt'){yt?.setPlaybackRate(v);setTimeout(rateNote,400)}else sa.playbackRate=v},
+  paused(){return source==='yt'?!(yt?.getPlayerState?.()===1):sa.paused}
+};
+const handler={
+  get backingTrackDuration(){return Math.max(1,(M.d()-offset)*1000)},
+  get playbackRate(){return M.rate},set playbackRate(v){M.rate=v},
+  get masterVolume(){return 1},set masterVolume(v){},
+  seekTo(ms){M.seek(Math.max(0,ms/1000+offset))},
+  play(){M.play()},pause(){M.pause()}
+};
+const push=()=>{try{api.player?.output?.updatePosition?.(Math.max(0,(M.t()-offset)*1000))}catch{}};
+const loop=()=>{push();if(!M.paused())raf=requestAnimationFrame(loop)};
+function rateNote(){if(source!=='yt'){$('rateNote').textContent='';return}const want=+$('speed').value/100,got=M.rate;$('rateNote').textContent=Math.abs(want-got)>.01?'YouTube грає на '+Math.round(got*100)+'%':''}
+function setSource(s,quiet){
+  if(s==='yt'&&!ytId)return;
+  if(s==='mp3'&&!mp3Url){$('mp3File').click();return}
+  try{api.stop()}catch{};yt?.pauseVideo?.();sa.pause();
+  source=s;['Synth','Yt','Mp3'].forEach(k=>$('src'+k).classList.toggle('on',s===k.toLowerCase()));
+  $('syncCtl').hidden=s==='synth';$('mixer').style.opacity=s==='synth'?1:.45;
+  api.settings.player.playerMode=s==='synth'?alphaTab.PlayerMode.EnabledSynthesizer:alphaTab.PlayerMode.EnabledExternalMedia;
+  api.updateSettings();if(bytes)loadScore(bytes);
+  syncText();rateNote();
+}
+$('srcSynth').onclick=()=>setSource('synth');
+$('srcYt').onclick=()=>setSource('yt');
+$('srcMp3').onclick=()=>mp3Url?setSource('mp3'):$('mp3File').click();
+// --- sync to the first bar
+const syncText=()=>$('syncInfo').textContent=source==='synth'?'':'1-й такт на '+offset.toFixed(2)+' с';
+function saveLink(){if(!curName)return;if(source==='yt'||ytId)put('links',{name:curName,videoId:ytId,title:ytTitle,offset});}
+async function saveOffset(){syncText();push();if(!curName)return;if(source==='yt')saveLink();else{const a=await get('audio',curName);if(a){a.offset=offset;put('audio',a)}}}
+$('syncMark').onclick=()=>{offset=M.t();saveOffset()};
+$('syncMinus').onclick=()=>{offset=Math.max(0,offset-.02);saveOffset()};
+$('syncPlus').onclick=()=>{offset+=.02;saveOffset()};
+
+/* ================= search ================= */
+const vidFromUrl=s=>{const m=s.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(s.trim())?s.trim():null)};
+$('searchForm').onsubmit=async e=>{
+  e.preventDefault();const q=$('q').value.trim();if(!q)return;
+  const id=vidFromUrl(q);if(id){$('results').innerHTML='';loadVideo(id,'');return}
+  const key=ls.get('ytKey');if(!key){$('keyDlg').showModal();return}
+  $('results').innerHTML='<div class="small">Шукаю…</div>';
+  try{
+    const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=8&videoCategoryId=10&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(key));
+    const j=await r.json();
+    if(j.error){$('results').innerHTML='<div class="small">YouTube відповів помилкою: '+esc(j.error.message)+'</div>';return}
+    $('results').innerHTML=(j.items||[]).map(it=>`<button class="res" data-id="${esc(it.id.videoId)}" data-t="${esc(it.snippet.title)}"><img alt="" src="${esc(it.snippet.thumbnails?.medium?.url||'')}"><div>${esc(it.snippet.title)}<small>${esc(it.snippet.channelTitle)}</small></div></button>`).join('')||'<div class="small">Нічого не знайшлося.</div>';
+  }catch(err){$('results').innerHTML='<div class="small">Не вдалося зв\'язатися з YouTube.</div>'}
+};
+$('results').onclick=e=>{const b=e.target.closest('.res');if(!b)return;const t=document.createElement('textarea');t.innerHTML=b.dataset.t;loadVideo(b.dataset.id,t.value);$('results').innerHTML=''};
+$('keyBtn').onclick=()=>{$('keyIn').value=ls.get('ytKey')||'';$('keyDlg').showModal()};
+$('keySave').onclick=()=>{ls.set('ytKey',$('keyIn').value.trim()||null);$('keyDlg').close();if($('q').value.trim())$('searchForm').requestSubmit()};
+$('keyDel').onclick=()=>{ls.set('ytKey',null);$('keyIn').value=''};
+$('keyClose').onclick=()=>$('keyDlg').close();
+
+/* ================= transport ================= */
+$('playBtn').onclick=()=>api.playPause();
+$('stopBtn').onclick=()=>api.stop();
+const setSpeed=v=>{v=Math.min(150,Math.max(25,v));$('speed').value=v;$('speedVal').textContent=v+'%';api.playbackSpeed=v/100;document.querySelectorAll('#presets button').forEach(b=>b.classList.toggle('on',+b.dataset.v===v));ls.set('speed',v);setTimeout(rateNote,500)};
+$('presets').innerHTML=[50,60,70,75,80,90,100].map(v=>`<button data-v="${v}">${v}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('button');if(b)setSpeed(+b.dataset.v)};
+$('speed').oninput=e=>setSpeed(+e.target.value);
+$('loopBtn').onclick=()=>{api.isLooping=!api.isLooping;$('loopBtn').classList.toggle('on',api.isLooping)};
+$('clearSel').onclick=()=>{api.playbackRange=null;api.clearPlaybackRangeHighlight()};
+$('metro').onchange=e=>api.metronomeVolume=e.target.checked?1:0;
+$('countin').onchange=e=>api.countInVolume=e.target.checked?1:0;
+$('view').onchange=e=>{api.settings.display.staveProfile=e.target.value==='tab'?alphaTab.StaveProfile.Tab:alphaTab.StaveProfile.ScoreTab;api.updateSettings();api.render()};
+$('enc').onchange=()=>{if(bytes)loadScore(bytes)};
+$('prog').onclick=e=>{if(!endT)return;const r=$('prog').getBoundingClientRect();api.timePosition=(e.clientX-r.left)/r.width*endT};
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)){e.preventDefault();api.playPause()}});
+
+(async()=>{db=await idb();refreshLib();const sp=+ls.get('speed');if(sp)setSpeed(sp)})();
+}
+</script>
+</body>
+</html>
