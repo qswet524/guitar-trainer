@@ -109,8 +109,13 @@ dialog ol{padding-left:20px}
         <div class="grow"><div class="song" id="songName">Відкрий файл з табами</div><div class="small" id="songInfo">Guitar Pro: .gp3 .gp4 .gp5 .gpx .gp</div></div>
         <button id="openBtn">Відкрити таби</button>
         <input type="file" id="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml" hidden>
+        <button id="dirBtn" title="Закинути в бібліотеку всі таби з папки">Додати папку</button>
+        <input type="file" id="dir" webkitdirectory multiple hidden>
+        <input type="search" id="libQ" placeholder="Пошук у бібліотеці" aria-label="Пошук у бібліотеці" list="libList">
+        <datalist id="libList"></datalist>
         <select id="lib" aria-label="Бібліотека"><option value="">Бібліотека…</option></select>
         <button id="delBtn" title="Прибрати пісню з бібліотеки">Прибрати</button>
+        <button id="findTabs" title="Шукати таби цієї пісні в інтернеті">Знайти таби</button>
       </div>
       <div class="wrap" id="wrap">
         <div class="load" id="loadMsg"></div>
@@ -258,10 +263,32 @@ async function openSong(b,name){
 }
 
 /* ================= library ================= */
+let libNames=[];
 async function refreshLib(sel){
-  const list=((await all('songs'))||[]).sort((a,b)=>a.name.localeCompare(b.name));
-  $('lib').innerHTML='<option value="">Бібліотека ('+list.length+')…</option>'+list.map(s=>`<option ${s.name===sel?'selected':''}>${esc(s.name)}</option>`).join('');
+  const list=((await txs('songs','readonly',s=>s.getAllKeys()))||[]).sort((a,b)=>String(a).localeCompare(String(b)));
+  libNames=list;filterLib(sel);
+  $('libList').innerHTML=list.map(n=>`<option value="${esc(n)}">`).join('');
 }
+function filterLib(sel){
+  const q=$('libQ').value.trim().toLowerCase(),f=q?libNames.filter(n=>String(n).toLowerCase().includes(q)):libNames;
+  $('lib').innerHTML='<option value="">Бібліотека ('+(q?f.length+' з ':'')+libNames.length+')…</option>'+f.slice(0,500).map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('');
+}
+$('libQ').oninput=async()=>{filterLib();const n=$('libQ').value;if(libNames.includes(n)){const s=await get('songs',n);if(s){openSong(s.data,s.name);$('libQ').value=''}}};
+$('dirBtn').onclick=()=>$('dir').click();
+$('dir').onchange=async e=>{
+  const fs=[...e.target.files].filter(f=>/\.(gp|gp3|gp4|gp5|gpx)$/i.test(f.name));e.target.value='';
+  if(!fs.length){$('songInfo').textContent='У папці нема файлів Guitar Pro.';return}
+  let n=0;for(const f of fs){const name=f.name.replace(/\.[^.]+$/,'');await put('songs',{name,data:await f.arrayBuffer(),added:Date.now()});n++;if(n%20===0)$('songInfo').textContent='Додаю… '+n+' з '+fs.length}
+  $('songInfo').textContent='Додано в бібліотеку: '+n;refreshLib();
+};
+$('findTabs').onclick=()=>{
+  const q=(api.score?((api.score.artist||'')+' '+(api.score.title||'')).trim():'')||ytTitle||$('q').value.trim();
+  if(!q){$('songInfo').textContent='Спершу вибери пісню або впиши назву в пошук угорі.';return}
+  const box=$('results');box.innerHTML=`<div class="bar" style="grid-column:1/-1">Таби для «${esc(q)}»:
+    <a href="https://www.ultimate-guitar.com/search.php?search_type=title&value=${encodeURIComponent(q)}" target="_blank" rel="noopener">Ultimate Guitar</a> ·
+    <a href="https://www.songsterr.com/?pattern=${encodeURIComponent(q)}" target="_blank" rel="noopener">Songsterr</a> ·
+    <a href="https://www.google.com/search?q=${encodeURIComponent(q+' gp5 OR gp OR gpx guitar pro')}" target="_blank" rel="noopener">Google (файли Guitar Pro)</a></div>`;
+};
 $('lib').onchange=async e=>{const n=e.target.value;if(!n)return;const s=await get('songs',n);if(s)openSong(s.data,s.name)};
 $('delBtn').onclick=async()=>{const n=$('lib').value;if(!n)return;await del('songs',n);await del('links',n);await del('audio',n);refreshLib()};
 async function openFile(f){if(!f)return;const b=await f.arrayBuffer();const name=f.name.replace(/\.[^.]+$/,'');await put('songs',{name,data:b,added:Date.now()});await openSong(b,name);if(ytId)saveLink()}
