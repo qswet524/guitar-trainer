@@ -145,6 +145,7 @@ dialog ol{padding-left:20px}
             <button id="syncMark" title="Грай запис і натисни рівно на першому ударі пісні">Тут 1-й такт</button>
             <button id="syncMinus">−20 мс</button>
             <button id="syncPlus">+20 мс</button>
+            <button id="syncReset" title="Почати синхронізацію заново з самого початку запису">Скинути</button>
             <span class="small" id="syncInfo"></span>
           </div>
           <span class="small" id="rateNote"></span>
@@ -371,6 +372,7 @@ async function saveOffset(){syncText();push();if(!curName)return;if(source==='yt
 $('syncMark').onclick=()=>{offset=M.t();saveOffset()};
 $('syncMinus').onclick=()=>{offset=Math.max(0,offset-.02);saveOffset()};
 $('syncPlus').onclick=()=>{offset+=.02;saveOffset()};
+$('syncReset').onclick=()=>{try{api.stop()}catch{};offset=0;saveOffset();M.seek(0)};
 
 /* ================= search ================= */
 const vidFromUrl=s=>{const m=s.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(s.trim())?s.trim():null)};
